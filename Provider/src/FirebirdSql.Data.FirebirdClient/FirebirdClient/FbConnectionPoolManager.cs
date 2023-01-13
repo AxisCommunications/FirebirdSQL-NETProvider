@@ -78,10 +78,9 @@ namespace FirebirdSql.Data.FirebirdClient
 				}
 			}
 
-			public FbConnectionInternal GetConnection(FbConnection owner)
+			public FbConnectionInternal GetConnection(out bool createdNew)
 			{
 				FbConnectionInternal connection;
-				bool createdNew;
 				lock (_syncRoot)
 				{
 					CheckDisposedImpl();
@@ -89,11 +88,6 @@ namespace FirebirdSql.Data.FirebirdClient
 					connection = GetOrCreateConnectionImpl(out createdNew);
 					_busy.Add(connection);
 				}
-				if (createdNew)
-				{
-					connection.Connect();
-				}
-				connection.SetOwningConnection(owner);
 				return connection;
 			}
 
@@ -196,11 +190,11 @@ namespace FirebirdSql.Data.FirebirdClient
 			_cleanupTimer = new Timer(CleanupCallback, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
 		}
 
-		internal FbConnectionInternal Get(ConnectionString connectionString, FbConnection owner)
+		internal FbConnectionInternal Get(ConnectionString connectionString, out bool createdNew)
 		{
 			CheckDisposed();
 
-			return _pools.GetOrAdd(connectionString.NormalizedConnectionString, _ => new Pool(connectionString)).GetConnection(owner);
+			return _pools.GetOrAdd(connectionString.NormalizedConnectionString, _ => new Pool(connectionString)).GetConnection(out createdNew);
 		}
 
 		internal void Release(FbConnectionInternal connection, bool returnToAvailable)

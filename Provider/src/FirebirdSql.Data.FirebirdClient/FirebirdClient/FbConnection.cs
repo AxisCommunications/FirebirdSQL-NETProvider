@@ -401,16 +401,32 @@ namespace FirebirdSql.Data.FirebirdClient
 			{
 				OnStateChange(_state, ConnectionState.Connecting);
 
+				var createdNew = default(bool);
 				if (_options.Pooling)
 				{
-					_innerConnection = FbConnectionPoolManager.Instance.Get(_options, this);
+					_innerConnection = FbConnectionPoolManager.Instance.Get(_options, out createdNew);
 				}
 				else
 				{
 					_innerConnection = new FbConnectionInternal(_options);
-					_innerConnection.SetOwningConnection(this);
-					_innerConnection.Connect();
+					createdNew = true;
 				}
+				if (createdNew)
+				{
+					try
+					{
+						_innerConnection.Connect();
+					}
+					catch
+					{
+						if (_options.Pooling)
+						{
+							FbConnectionPoolManager.Instance.Release(_innerConnection, false);
+						}
+						throw;
+					}
+				}
+				_innerConnection.SetOwningConnection(this);
 
 				if (_options.Enlist)
 				{
