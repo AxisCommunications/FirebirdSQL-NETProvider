@@ -6,6 +6,9 @@ env:
   CONFIGURATION: Release
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: windows-2022
